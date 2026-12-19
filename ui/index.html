@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ApiDesk</title>
+<link rel="stylesheet" href="style.css">
+<script src="messages.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#097E94"/><path d="M8 13H28L23 8M28 23H8L13 28" fill="none" stroke="white" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>ApiDesk</div>
+  <span class="context" data-t="manual"></span>
+  <button id="clear" class="plain" data-t="clear"></button>
+  <button id="settings" aria-haspopup="dialog" aria-keyshortcuts="Control+," class="plain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h5m4 0h7M4 12h10m4 0h2M4 18h3m4 0h9M9 4v4m7 2v4m-7 2v4"/></svg><span data-t="settings"></span></button>
+</header>
+<main>
+  <div class="route">
+    <select id="method" data-label="method"><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option><option>HEAD</option><option>OPTIONS</option></select>
+    <input id="url" data-label="address" placeholder="https://…  /  http://127.0.0.1:8080/…" maxlength="8192" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" autofocus>
+    <button id="send" class="primary" aria-keyshortcuts="Control+Enter"><span data-t="send"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    <button id="cancel" data-t="cancel" class="plain" hidden></button>
+  </div>
+  <div id="issue" role="alert" hidden></div>
+  <div class="workspace">
+    <section aria-labelledby="requestTitle">
+      <div class="heading"><h1 id="requestTitle" data-t="request"></h1>
+        <label for="timeout" data-t="timeoutLabel"></label><select id="timeout"><option value="1000">1 s</option><option value="5000">5 s</option><option value="10000" selected>10 s</option><option value="30000">30 s</option><option value="60000">60 s</option></select>
+      </div>
+      <div class="sub"><div class="seg" id="requestMode" role="group" data-label="request">
+        <button data-view="params" data-t="params"></button><button data-view="headers" data-t="headers"></button><button data-view="body" data-t="body"></button>
+      </div></div>
+      <div id="editFields">
+        <div class="labels"><span data-t="name"></span><span data-t="value"></span></div>
+        <div id="params"></div><div id="headers" hidden></div>
+        <button id="add" class="plain"></button>
+      </div>
+      <textarea id="body" hidden data-label="body" placeholder='{ "message": "Hello" }' maxlength="262144" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+      <p id="requestHint"></p>
+    </section>
+    <section aria-labelledby="responseTitle">
+      <div class="heading"><h1 id="responseTitle" data-t="response"></h1><span id="stats" role="status"></span></div>
+      <div class="sub"><div class="seg" id="responseMode" role="group" data-label="response">
+        <button data-view="preview" data-t="preview"></button><button id="raw" data-view="raw" data-t="raw" hidden></button><button data-view="meta" data-t="responseHeaders"></button>
+      </div></div>
+      <div id="empty"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="m17 14-11 10 11 10m14-20 11 10-11 10M27 9l-6 30"/></svg>
+        <strong id="emptyTitle"></strong><p id="emptyBody"></p>
+      </div>
+      <pre id="preview" tabindex="0" hidden></pre>
+      <dl id="meta" hidden tabindex="0"></dl>
+      <p id="responseHint"></p>
+    </section>
+  </div>
+</main>
+<footer><span data-t="privacy"></span><span><kbd>Ctrl</kbd> + <kbd>Enter</kbd> <span data-t="send"></span></span></footer>
+<dialog id="prefs" aria-labelledby="prefsTitle">
+  <h2 id="prefsTitle" data-t="prefsTitle"></h2>
+  <div class="language"><label for="language" data-t="language"></label>
+    <select id="language" autofocus><option value="auto" data-t="auto"></option><option value="zh">简体中文</option><option value="en">English</option></select>
+  </div>
+  <p data-t="prefsHint"></p><p id="saveError" role="alert" data-t="saveError" hidden></p>
+  <button id="done" class="primary" data-t="done"></button>
+</dialog>
+<dialog id="confirm" aria-labelledby="confirmTitle"><h2 data-t="clearTitle" id="confirmTitle"></h2><p data-t="clearText"></p>
+  <div class="actions"><button id="keep" data-t="cancel" autofocus></button><button id="reset" data-t="clear"></button></div>
+</dialog>
+</body></html>

@@ -1,0 +1,62 @@
+# ApiDesk
+
+[English](README.md) · [MIT](LICENSE)
+
+ApiDesk 是一次发送一个 HTTP/1.1 请求的本地工作台。默认编译 Rust 库。启用 `desktop` 功能可生成 Windows Tauri 原型。仅与源码版本完全一致的正式标签会触发版本发布。
+
+![浅色窗口中的请求与响应](docs/zh-response.png)
+
+## 发送请求
+
+1. 选择 GET、POST、PUT、PATCH、DELETE、HEAD 或 OPTIONS，输入 HTTPS 地址或本机回环 HTTP 地址。只调用你有权限使用的接口。启动时不发送请求。
+2. 在参数与请求头中分别填写名称和值。参数允许同名，自动编码。客户端负责目标主机和报文长度，拒绝重复及连接控制类请求头。除 GET、HEAD 外可以填写 JSON 正文。提供正文时默认内容类型为 application/json。
+3. 选择超时时间，按 Ctrl+Enter 或点「发送」。点击「取消」或按 Esc 可停止等待。服务器可能已收到请求，取消和超时都无法撤销服务器上的操作。
+4. 检查状态码、耗时、响应大小、正文或 JSON 预览和常用响应头。格式化可能改变键顺序、重复键和数字精度，点击「原文」查看原始文本。响应只按文字显示。
+5. 「清空」需要确认。「设置…」或 Ctrl+, 可切换简体中文、英文和跟随系统，保留当前请求。
+
+![设置中的语言选项](docs/zh-settings.png)
+
+截图使用合成响应，不涉及账户数据。
+
+## 限制与隐私
+
+- 仅保存语言选择。没有请求历史、Cookie 存储和后台服务。请求和响应在当前会话内可见，常见敏感字段按名称做视觉遮挡。这里不适合保存密钥。服务器可能回显敏感内容。不要把凭据放在网址中，分享屏幕前请清空内容。
+- HTTPS 由 rustls 校验证书链和主机名。Windows 从 ROOT 证书库只读获取信任锚，Unix 构建尝试常见系统 PEM 文件。没有关闭校验开关。Windows 企业证书策略和吊销检查的完整一致性未验证。明文 HTTP 仅限回环，localhost 固定连接 127.0.0.1。
+- 不跟随跳转。每次独立连接，不自动重试，不读代理配置。仅显示部分常用响应头的值。二进制内容或已编码的响应不进行解码。
+- 每个 Desk 一次一个请求。网址最长 8 KiB，参数和请求头各 32 行，自定义请求头 16 KiB，JSON 256 KiB。响应流式读取，上限 1 MiB，预览 128 KiB，32 KiB 以内的 JSON 可格式化。界面超时范围为 1 至 60 秒，默认 10 秒。
+- 本阶段尚不支持集合、环境管理、脚本、凭证保管、自动认证、代理和批量执行。需要这些能力时请继续使用原客户端。
+
+## 构建与验证
+
+需要 Rust stable 和 Node.js，桌面版还需 Tauri 构建环境及 Windows WebView2。生成 WebView2Loader.dll 时需与 ApiDesk.exe 放在一起。下面的测试仅使用合成数据和临时回环连接。浏览器测试模拟原生命令，需要已有的 Playwright 和 Chromium，必要时通过 APIDESK_PLAYWRIGHT 指向已有模块，通过 APIDESK_CHROME 指向已安装的 Chrome。
+
+```sh
+cargo test --locked --offline --release --lib
+node tests/messages.cjs
+node tests/ui.cjs
+cargo build --locked --offline --release --features desktop
+```
+
+核心公开 `Desk::send(id, draft)`、`Desk::cancel(id)` 和 `Reply`。共享同一个 Desk，按请求使用不同编号。错误键对应 ui/messages.js 的中英文文案。没有提供自定义证书或传输替换接口。
+
+## 离线复现与打包
+
+每份 README 的两张界面图使用固定合成数据。已有 Chrome 和 Playwright 时，在仓库根目录运行 `node tests/ui.cjs --readme`，脚本会先检查两种语言和浅深色布局，再更新四张 PNG 及其哈希。运行 `node tests/docs.cjs` 可离线核对随包图片与版本。不同设备的字体渲染可能略有差异。
+
+Windows 原生测试使用干净的构建目录。辅助脚本在 target/native-fixture 生成独立副本，采用专用标识和隐藏窗口。测试命令仅存在于测试程序。它在临时回环端口交换合成数据，WebView2 使用工作目录内的独立配置，不需要真实接口或修改系统证书。
+
+```powershell
+node tests/native/prepare.cjs
+cargo build --manifest-path target/native-fixture/Cargo.toml --target-dir target --locked --offline --release --features desktop --bin ApiDeskNativeSmoke
+node tests/native/run.cjs target/release/ApiDeskNativeSmoke.exe
+```
+
+当本机已有对应依赖和 Windows 编译工具链，可执行以下命令制作单个便携压缩包。脚本检查程序名称和版本，需要新的输出目录。压缩包包含程序、构建时生成的加载库、中英说明、界面截图及许可声明。解压前请用 SHA256SUMS.txt 验证压缩包。构建未签名。
+
+```powershell
+cargo build --locked --offline --release --features desktop --bin ApiDesk
+node scripts/notices.cjs x86_64-pc-windows-msvc
+./scripts/package.ps1
+```
+
+主分支、拉取请求、手动触发和版本标签都会启动 CI。仅推送与 Cargo.toml、tauri.conf.json 中正式版本完全匹配的标签，才会在检查通过后发布一个 Windows x64 ZIP 和校验文件。CI 运行原生测试并检查仓库内的截图，界面变更后请在本机重新生成截图。
