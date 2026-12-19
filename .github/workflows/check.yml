@@ -1,13 +1,63 @@
-name: Windows
+name: ApiDesk desktop
 on:
   push:
-    branches: [main]
+    branches: [main, 'feature/desktop-platforms']
     tags: ['v*']
   pull_request:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: rustup update stable --no-self-update
+      - run: rustup default stable
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --all-targets --no-deps -- -D warnings
+      - run: cargo test --locked
+  unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ca-certificates libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      - run: rustup update stable --no-self-update
+      - run: rustup default stable
+      - run: node tests/docs.cjs
+      - run: node tests/messages.cjs
+      - run: node --check ui/app.js
+      - run: node --check tests/mac-settings.cjs
+      - run: |
+          cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
+      - run: cargo test --locked --release
+      - run: cargo build --locked --release --features desktop --bin ApiDesk
+      - run: |
+          node scripts/notices.cjs "$(rustc -vV | sed -n 's/^host: //p')"
+      - name: Package and check target architecture
+        env:
+          API_RUNNER: ${{ matrix.os }}
+        run: bash scripts/unix-package.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ApiDesk-${{ matrix.os }}
+          path: release/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
   package:
     runs-on: windows-2025
     timeout-minutes: 45
@@ -27,6 +77,7 @@ jobs:
           node tests/messages.cjs
       - run: node --check ui/app.js
       - run: node --check tests/ui.cjs
+      - run: node --check tests/mac-settings.cjs
       - run: node --check tests/native/fixture.js
       - run: rustup update stable --no-self-update
       - run: rustup default stable
@@ -62,21 +113,32 @@ jobs:
           retention-days: 14
   release:
     if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
-    needs: package
+    needs: [core, package, unix]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       actions: read
       contents: write
     steps:
-      - name: Publish verified tag
-        shell: bash
+      - shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          gh run download "$GITHUB_RUN_ID" -n ApiDesk-windows-x64
+          [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          gh run download "$GITHUB_RUN_ID" --pattern 'ApiDesk-*'
+          mkdir dist
+          (cd ApiDesk-windows-x64 && sha256sum --check SHA256SUMS.txt)
+          for source in ubuntu-24.04 macos-15 macos-15-intel; do
+            (cd "ApiDesk-$source" && sha256sum --check *.sha256)
+          done
+          for suffix in windows-x64.zip linux-x64.tar.gz macOS-arm64.zip macOS-x86_64.zip; do
+            cp ApiDesk-*/"ApiDesk-$TAG-$suffix" dist/
+          done
+          cd dist
+          [[ $(find . -maxdepth 1 -type f | wc -l) -eq 4 ]]
+          sha256sum ApiDesk-* > SHA256SUMS.txt
           sha256sum --check SHA256SUMS.txt
-          gh release create "$TAG" --verify-tag --title "ApiDesk $TAG" --notes "Windows x64 便携版。解压后运行 ApiDesk.exe。 · Windows x64 portable build. Extract the archive and run ApiDesk.exe." "ApiDesk-$TAG-windows-x64.zip" SHA256SUMS.txt
+          gh release create "$TAG" --verify-tag --title "ApiDesk $TAG" --notes "Windows x64 · Linux x64 · macOS Apple silicon & Intel. Single-request HTTP workbench. The macOS builds use ad hoc signatures and are not notarized. 单请求 HTTP 工作台。macOS 为临时签名，未经公证。" ApiDesk-* SHA256SUMS.txt

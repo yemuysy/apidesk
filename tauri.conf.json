@@ -1,5 +1,5 @@
 {
-  "productName":"ApiDesk","version":"0.1.0","identifier":"io.github.yemuysy.apidesk",
+  "productName":"ApiDesk","version":"0.1.1","identifier":"io.github.yemuysy.apidesk",
   "build":{"frontendDist":"ui"},
   "app":{"windows":[{"title":"ApiDesk","width":1140,"height":740,"minWidth":840,"minHeight":550,"center":true}],
     "security":{"csp":"default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'"},

@@ -3,6 +3,8 @@ const $=id=>document.getElementById(id);
 const all=(selector,node=document)=>[...node.querySelectorAll(selector)];
 const node=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n};
 const invoke=window.__TAURI__?.core?.invoke;
+const mac=!!invoke&&/^Mac/.test(navigator.platform);
+const pane=mac&&window.__TAURI__?.window?.getCurrentWindow?.()?.label==='settings';
 let pref='auto',input='params',output='preview',answer=null,issue='',flight=0,serial=0;
 try{const p=localStorage.getItem('language');if(['zh','en'].includes(p))pref=p}catch{}
 const zh=()=>pref==='zh'||(pref==='auto'&&navigator.language.toLowerCase().startsWith('zh'));
@@ -93,6 +95,8 @@ function render(){
  for(const n of all('[data-t]'))n.textContent=t(n.dataset.t);
  for(const n of all('[data-label]'))n.setAttribute('aria-label',t(n.dataset.label));
  $('language').value=pref;
+ if(mac)invoke('settings_language',{zh:zh()}).catch(()=>{if(!pane)$('settings').hidden=false});
+ if(pane){document.title=t('prefsTitle');return}
  showRequest();showResponse();
  for(const [k,y] of scroll)$(k).scrollTop=y;
 }
@@ -101,6 +105,24 @@ function openPrefs(){
  $('saveError').hidden=true;$('prefs').showModal();
 }
 $('settings').onclick=openPrefs;
+if(mac){
+ $('settings').hidden=true;
+ $('send').setAttribute('aria-keyshortcuts','Meta+Enter');
+ document.querySelector('footer kbd').textContent='⌘';
+ window.showLocalSettings=openPrefs;
+ window.addEventListener('storage',e=>{
+  if(e.key!=='language'||!['auto','en','zh'].includes(e.newValue))return;
+  pref=e.newValue;$('saveError').hidden=true;render();
+ });
+ if(pane){
+  document.body.classList.add('settings-pane');
+  for(const el of all('header,main,footer'))el.hidden=true;
+  $('prefs').addEventListener('close',()=>{
+   invoke('dismiss_settings').catch(()=>{$('prefs').showModal();$('done').focus()});
+  });
+  window.addEventListener('load',()=>{$('prefs').showModal();$('language').focus()},{once:true});
+ }
+}
 $('language').onchange=()=>{
  try{localStorage.setItem('language',$('language').value)}
  catch{$('language').value=pref;$('saveError').hidden=false;return}
@@ -112,7 +134,7 @@ for(const b of all('#requestMode button'))b.onclick=()=>{input=b.dataset.view;sh
 for(const b of all('#responseMode button'))b.onclick=()=>{output=b.dataset.view;showResponse()};
 $('add').onclick=()=>{if(input!=='body')append(input,true)};
 async function send(){
- if(flight||document.querySelector('dialog[open]'))return;
+ if(pane||flight||document.querySelector('dialog[open]'))return;
  if(!invoke||!$('url').value.trim()){
     issue=invoke?'badUrl':'desktopOnly';showResponse();$('url').focus();return;
  }
@@ -141,12 +163,12 @@ $('reset').onclick=()=>{
  $('confirm').close();render();$('url').focus();
 };
 document.addEventListener('keydown',e=>{
- if(e.isComposing||document.querySelector('dialog[open]'))return;
+ if(pane||e.isComposing||document.querySelector('dialog[open]'))return;
  if(e.key==='Escape'&&flight){e.preventDefault();$('cancel').click()}
- if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey)return;
- if(e.key===','){e.preventDefault();openPrefs()}
+ if((mac?!e.metaKey:!e.ctrlKey)||e.altKey||e.shiftKey)return;
+ if(e.key===','&&(!mac||!$('settings').hidden)){e.preventDefault();openPrefs()}
  if(e.key==='Enter'&&!e.repeat){e.preventDefault();void send()}
 });
 window.addEventListener('drop',e=>e.preventDefault());
-for(const kind of fieldNames)append(kind);
+if(!pane)for(const kind of fieldNames)append(kind);
 render();

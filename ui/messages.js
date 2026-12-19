@@ -11,7 +11,7 @@ response:['响应','Response'],preview:['正文','Body'],raw:['原文','Raw'],wa
 secure:['仅允许 HTTPS 和本机回环 HTTP。不会自动跟随跳转。','HTTPS or loopback HTTP only. Redirects are never followed.'],
 privacy:['不保存请求历史。响应可能含有敏感信息。','No request history. Responses may contain sensitive data.'],
 prefsTitle:['ApiDesk 设置','ApiDesk Settings'],language:['语言','Language'],auto:['跟随系统','System default'],
-prefsHint:['只在本机记住语言选择。关闭窗口会清除本次请求和响应。','Only your language preference is saved locally. Closing the window discards the request and response.'],
+prefsHint:['只在本机记住语言选择。关闭主窗口会清除本次请求和响应。','Only your language preference is saved locally. Closing the main window discards the request and response.'],
 saveError:['无法保存语言。请重试，原选择已保留。','Could not save your language. Your previous selection was kept. Try again.'],
 done:['完成','Done'],clearTitle:['清空当前请求和响应？','Clear the current request and response?'],clearText:['地址、参数、请求头、正文和响应将被清空，无法撤销。','This permanently clears the address, parameters, headers, body and response.'],
 busy:['正在请求…','Sending…'],cancelled:['已取消等待。服务器可能已收到请求。','Stopped waiting. The server may already have received the request.'],
